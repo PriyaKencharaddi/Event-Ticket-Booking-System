@@ -19,6 +19,18 @@ The TicketView sign-in screen:
 - Personal booking history and cancellation before an event begins; cancellation restores seats and cannot be repeated.
 - A responsive React dashboard for browsing, booking, and cancelling.
 
+## Project structure
+
+```text
+server/             API routes, SQLite setup, email delivery and event search
+src/                React interface and styles
+test/               API and business-rule tests
+docs/               Application screenshots
+.github/workflows/  Automated test and build workflow
+```
+
+The API uses SQLite for persistent local storage, bcrypt for password hashing, and JWTs for authenticated requests. Booking and cancellation update ticket availability in database transactions. The React frontend communicates with the API through HTTP.
+
 ## Run locally
 
 Requires Node.js 20+.
@@ -53,6 +65,8 @@ The tests cover duplicate registration, admin authorization, unique event codes,
 GitHub Actions runs `npm ci`, `npm test`, and `npm run build` on every push and pull request to `main`.
 
 See [TEST_REPORT.md](TEST_REPORT.md) for the latest verified result and covered business rules.
+
+The date-only event search boundary was developed with a recorded red–green–refactor cycle: `599df29` adds the failing test, `480ddac` implements the fix, and `f779b87` extracts the date conversion helper. Earlier functionality was included in the initial commit, so its test-first sequence is not visible in the repository history.
 
 ## API overview
 
