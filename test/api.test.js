@@ -33,6 +33,23 @@ async function admin(db, api) {
 }
 const eventPayload = () => ({ eventCode: 'MUSIC-01', name: 'Summer Sounds', venue: 'Open Air Hall', category: 'concert', startsAt: new Date(Date.now() + 86_400_000).toISOString(), ticketPrice: 500, seatsAvailable: 5 });
 
+test('admins configure per-event seat tiers and customers cannot reserve a seat twice', async () => {
+  const { db, api } = await setup();
+  const adminToken = await admin(db, api); const buyer = await register(api, 'seatbuyer');
+  const created = await api.post('/api/events').set('Authorization', `Bearer ${adminToken}`).send(eventPayload());
+  const path = `/api/events/${created.body.id}`;
+  const layout = await api.put(`${path}/seating`).set('Authorization', `Bearer ${adminToken}`).send({ tiers: [{ name: 'VIP', price: 1200, rows: 1, seatsPerRow: 2 }, { name: 'General', price: 500, rows: 1, seatsPerRow: 3 }] });
+  assert.equal(layout.status, 200);
+  const available = await api.get(`${path}/seating`).set('Authorization', `Bearer ${buyer}`);
+  assert.equal(available.body.seats.length, 5);
+  const seatId = available.body.seats[0].id;
+  const booking = await api.post(`${path}/book`).set('Authorization', `Bearer ${buyer}`).send({ seatIds: [seatId] });
+  assert.equal(booking.status, 201); assert.equal(booking.body.total_price, 1200);
+  assert.equal((await api.post(`${path}/book`).set('Authorization', `Bearer ${buyer}`).send({ seatIds: [seatId] })).status, 409);
+  assert.equal((await api.post(`/api/bookings/${booking.body.id}/cancel`).set('Authorization', `Bearer ${buyer}`)).status, 200);
+  assert.equal((await api.post(`${path}/book`).set('Authorization', `Bearer ${buyer}`).send({ seatIds: [seatId] })).status, 201);
+});
+
 test('registration rejects duplicate accounts', async () => {
   const { api } = await setup(); await register(api);
   const response = await api.post('/api/auth/register').send({ name: 'Another', email: 'user@example.com', password: 'safe-password' });
