@@ -67,6 +67,11 @@ function App() {
   const [events, setEvents] = useState([]); const [bookings, setBookings] = useState([]); const [filters, setFilters] = useState({ name: '', venue: '', category: '', from: '', to: '', minPrice: '', maxPrice: '' }); const [notice, setNotice] = useState('');
   const [activeView, setActiveView] = useState('discover'); const [selected, setSelected] = useState(null); const [bookingEvent, setBookingEvent] = useState(null); const [confirmed, setConfirmed] = useState(null); const [profileOpen, setProfileOpen] = useState(false); const [menuOpen, setMenuOpen] = useState(false);
   const token = session?.token; const visibleEvents = useMemo(() => events, [events]);
+  useEffect(() => {
+    if (!session || !notice || !(notice.startsWith('Welcome') || notice === 'Your tickets are confirmed.' || notice === 'Booking cancelled and seats restored.')) return;
+    const timer = setTimeout(() => setNotice(''), 4000);
+    return () => clearTimeout(timer);
+  }, [notice, session]);
   const load = async (nextFilters = filters) => { if (!token) return; try { const normalized = { ...nextFilters, from: nextFilters.from ? new Date(nextFilters.from + 'T00:00:00').toISOString() : '', to: nextFilters.to ? new Date(nextFilters.to + 'T23:59:59.999').toISOString() : '' }; const params = new URLSearchParams(Object.entries(normalized).filter(([, value]) => value !== '')); const suffix = params.size ? `/search?${params}` : ''; const [nextEvents, nextBookings] = await Promise.all([call(`/api/events${suffix}`, { token }), call('/api/bookings/me', { token })]); setEvents(nextEvents); setBookings(nextBookings); } catch (error) { setNotice(error.message); } };
   useEffect(() => { load(); }, [token]);
   async function authenticate(e) { e.preventDefault(); try { const body = mode === 'register' ? credentials : mode === 'verify-email' ? { email: credentials.email, code } : { email: credentials.email, password: credentials.password }; const data = await call(`/api/auth/${mode}`, { method: 'POST', body }); if (mode === 'register') { setMode('verify-email'); setNotice(''); return; } localStorage.setItem('ticket-session', JSON.stringify(data)); setSession(data); setNotice(`Welcome${data.user.name ? `, ${data.user.name}` : ''}.`); } catch (error) { setNotice(error.message); } }
