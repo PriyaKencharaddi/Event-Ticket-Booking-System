@@ -42,6 +42,20 @@ async function openDatabase(filename = path.join(process.cwd(), 'data', 'tickets
       status TEXT NOT NULL DEFAULT 'CONFIRMED' CHECK(status IN ('CONFIRMED', 'CANCELLED')),
       cancelled_at TEXT
     );
+    CREATE TABLE IF NOT EXISTS seat_tiers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+      name TEXT NOT NULL, price INTEGER NOT NULL CHECK(price >= 0),
+      UNIQUE(event_id, name)
+    );
+    CREATE TABLE IF NOT EXISTS seats (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+      tier_id INTEGER NOT NULL REFERENCES seat_tiers(id) ON DELETE CASCADE,
+      label TEXT NOT NULL,
+      booking_id INTEGER REFERENCES bookings(id),
+      UNIQUE(event_id, label)
+    );
   `);
   return db;
 }

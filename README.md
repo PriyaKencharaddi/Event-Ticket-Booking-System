@@ -17,6 +17,7 @@ The TicketView sign-in screen:
 - Upcoming-event listing and name/venue/category/date/price searching.
 - Atomic bookings that reduce availability, reject invalid quantities, and prevent bookings for past events.
 - Personal booking history and cancellation before an event begins; cancellation restores seats and cannot be repeated.
+- Admins can configure a row-based seating layout with independently priced tiers for an event before bookings exist. Users can select available seats, and cancelling releases them. Events without a layout continue to support quantity-based booking.
 - A responsive React dashboard for browsing, booking, and cancelling.
 
 ## Project structure
@@ -78,6 +79,7 @@ The date-only event search boundary was developed with a recorded red–green–
 | POST | `/api/events` | Admin |
 | PUT/DELETE | `/api/events/:id` | Admin |
 | POST | `/api/events/:id/add-seats` | Admin |
+| GET/PUT | `/api/events/:id/seating` | Authenticated / Admin |
 | POST | `/api/events/:id/book` | Authenticated |
 | GET | `/api/bookings/me` | Authenticated |
 | POST | `/api/bookings/:id/cancel` | Booking owner |
