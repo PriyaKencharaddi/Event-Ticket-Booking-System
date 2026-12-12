@@ -1,0 +1,50 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const request = require('supertest');
+const { createApp } = require('../server/app');
+const { openDatabase } = require('../server/db');
+
+async function setup() {
+  const db = await openDatabase(':memory:');
+  const app = await createApp({ database: db });
+  return { db, api: request(app) };
+}
+async function register(api, suffix = 'user') {
+  const response = await api.post('/api/auth/register').send({ name: 'Test User', email: `${suffix}@example.com`, password: 'safe-password' });
+  assert.equal(response.status, 201);
+  return response.body.token;
+}
+async function admin(db, api) {
+  const token = await register(api, 'admin');
+  await db.run("UPDATE users SET role='ADMIN' WHERE email='admin@example.com'");
+  return token;
+}
+const eventPayload = () => ({ eventCode: 'MUSIC-01', name: 'Summer Sounds', venue: 'Open Air Hall', category: 'concert', startsAt: new Date(Date.now() + 86_400_000).toISOString(), ticketPrice: 500, seatsAvailable: 5 });
+
+test('registration rejects duplicate accounts', async () => {
+  const { api } = await setup(); await register(api);
+  const response = await api.post('/api/auth/register').send({ name: 'Another', email: 'user@example.com', password: 'safe-password' });
+  assert.equal(response.status, 409);
+});
+test('only admins can create events and event codes are unique', async () => {
+  const { db, api } = await setup(); const userToken = await register(api); const adminToken = await admin(db, api);
+  assert.equal((await api.post('/api/events').set('Authorization', `Bearer ${userToken}`).send(eventPayload())).status, 403);
+  assert.equal((await api.post('/api/events').set('Authorization', `Bearer ${adminToken}`).send(eventPayload())).status, 201);
+  assert.equal((await api.post('/api/events').set('Authorization', `Bearer ${adminToken}`).send(eventPayload())).status, 409);
+});
+test('a booking decrements seats and cancellation restores them', async () => {
+  const { db, api } = await setup(); const adminToken = await admin(db, api); const userToken = await register(api, 'buyer');
+  const created = await api.post('/api/events').set('Authorization', `Bearer ${adminToken}`).send(eventPayload());
+  const booked = await api.post(`/api/events/${created.body.id}/book`).set('Authorization', `Bearer ${userToken}`).send({ tickets: 2 });
+  assert.equal(booked.status, 201); assert.equal((await db.get('SELECT seats_available FROM events WHERE id=?', created.body.id)).seats_available, 3);
+  assert.equal((await api.post(`/api/bookings/${booked.body.id}/cancel`).set('Authorization', `Bearer ${userToken}`)).status, 200);
+  assert.equal((await db.get('SELECT seats_available FROM events WHERE id=?', created.body.id)).seats_available, 5);
+  assert.equal((await api.post(`/api/bookings/${booked.body.id}/cancel`).set('Authorization', `Bearer ${userToken}`)).status, 400);
+});
+test('booking validates ticket quantity and availability', async () => {
+  const { db, api } = await setup(); const adminToken = await admin(db, api); const userToken = await register(api, 'buyer');
+  const created = await api.post('/api/events').set('Authorization', `Bearer ${adminToken}`).send(eventPayload());
+  assert.equal((await api.post(`/api/events/${created.body.id}/book`).set('Authorization', `Bearer ${userToken}`).send({ tickets: 0 })).status, 400);
+  assert.equal((await api.post(`/api/events/${created.body.id}/book`).set('Authorization', `Bearer ${userToken}`).send({ tickets: 6 })).status, 400);
+  assert.equal((await db.get('SELECT seats_available FROM events WHERE id=?', created.body.id)).seats_available, 5);
+});

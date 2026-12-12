@@ -1,0 +1,66 @@
+# Event Ticket Booking System
+
+A full-stack ticket-booking assessment solution: a JWT-protected Express API backed by SQLite and a responsive React/Vite single-page app.
+
+## What it supports
+
+- Registration and login with JWT authentication.
+- Admin-only creation, editing, deletion, and seat additions for events.
+- Upcoming-event listing and name/venue/category/date/price searching.
+- Atomic bookings that reduce availability, reject invalid quantities, and prevent bookings for past events.
+- Personal booking history and cancellation before an event begins; cancellation restores seats and cannot be repeated.
+- A responsive React dashboard for browsing, booking, and cancelling.
+
+## Run locally
+
+Requires Node.js 20+.
+
+```powershell
+npm install
+Copy-Item .env.example .env
+npm run seed
+npm run start
+```
+
+In another terminal:
+
+```powershell
+npm run web
+```
+
+Open `http://localhost:5173`. The API runs at `http://localhost:8000`.
+
+The development seed account is `admin@evently.local` with password `ChangeMe123!`. Change or remove this account before deployment.
+
+## Tests
+
+```powershell
+npm test
+```
+
+The tests cover duplicate registration, admin authorization, unique event codes, ticket-count and capacity validation, inventory reduction, and inventory restoration on cancellation.
+
+## API overview
+
+| Method | Route | Access |
+| --- | --- | --- |
+| POST | `/api/auth/register`, `/api/auth/login` | Public |
+| GET | `/api/events`, `/api/events/search` | Authenticated |
+| POST | `/api/events` | Admin |
+| PUT/DELETE | `/api/events/:id` | Admin |
+| POST | `/api/events/:id/add-seats` | Admin |
+| POST | `/api/events/:id/book` | Authenticated |
+| GET | `/api/bookings/me` | Authenticated |
+| POST | `/api/bookings/:id/cancel` | Booking owner |
+
+Send `Authorization: Bearer <token>` for authenticated routes. Prices are stored as whole smallest-currency units to avoid floating-point errors.
+
+## My AI Usage
+
+I used OpenAI Codex to help plan the project structure, write implementation drafts, and produce automated tests. I reviewed the generated code, ran the test suite, and adjusted it for the stated booking rules. AI assistance was useful for accelerating scaffolding, but the author remains responsible for validating correctness, security, and the final submission.
+
+The assessment requires an unedited export of every AI conversation used for the work. Put genuine exports or public share links in `prompts/`; do not replace them with summaries or fabricated transcripts. Redact only credentials, personal information, and local file paths where necessary.
+
+## Production notes
+
+Set a strong `JWT_SECRET`, restrict CORS to the deployed frontend origin, use HTTPS, and migrate SQLite to PostgreSQL for multi-instance deployment. The booking and cancellation handlers use transactions so seats and booking records stay consistent.
