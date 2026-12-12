@@ -79,6 +79,17 @@ test('event search filters by name, venue, category, and price', async () => {
   assert.equal(response.status, 200); assert.equal(response.body.length, 1); assert.equal(response.body[0].eventCode, 'TALK-01');
 });
 
+test('date-only search includes events through the end of the selected UTC day', async () => {
+  const { db, api } = await setup(); const token = await admin(db, api);
+  const day = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  const event = { ...eventPayload(), startsAt: `${day}T18:00:00.000Z` };
+  assert.equal((await api.post('/api/events').set('Authorization', `Bearer ${token}`).send(event)).status, 201);
+  const result = await api.get('/api/events/search').query({ from: day, to: day }).set('Authorization', `Bearer ${token}`);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.length, 1);
+  assert.equal(result.body[0].eventCode, event.eventCode);
+});
+
 test('only the booking owner can cancel, and not after the event starts', async () => {
   const { db, api } = await setup();
   const adminToken = await admin(db, api);
