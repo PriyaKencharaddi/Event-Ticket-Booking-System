@@ -4,6 +4,12 @@ A full-stack ticket-booking assessment solution: a JWT-protected Express API bac
 
 The frontend uses Tailwind utilities alongside the existing custom CSS design system.
 
+## Application preview
+
+The TicketView sign-in screen:
+
+![TicketView sign-in screen](docs/ticketview-login.png)
+
 ## What it supports
 
 - Registration and login with JWT authentication.
