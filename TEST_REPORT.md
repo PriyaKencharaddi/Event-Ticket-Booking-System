@@ -16,6 +16,7 @@ Verified on 12 December 2026.
 | API test cases | 6 passed, 0 failed |
 | Cancelled/skipped tests | 0 |
 | Frontend production build | Passed |
+| Browser smoke test | Passed |
 
 ## Covered business rules
 
@@ -30,3 +31,7 @@ Verified on 12 December 2026.
 ## Continuous verification
 
 The GitHub Actions workflow repeats dependency installation, the API test suite, and the production frontend build on every push and pull request to `main`.
+
+## Manual browser smoke test
+
+The API and Vite frontend were started locally on 12 December 2026. A new account was registered through the browser UI, authenticated successfully, and received the upcoming seeded event list. This confirms that the frontend can reach the live API rather than only passing isolated API tests.
