@@ -58,3 +58,11 @@ test('admins can update, add seats to, and delete events', async () => {
   assert.equal(expanded.status, 200); assert.equal(expanded.body.seatsAvailable, 10);
   assert.equal((await api.delete(`/api/events/${created.body.id}`).set('Authorization', `Bearer ${adminToken}`)).status, 204);
 });
+
+test('event search filters by name, venue, category, and price', async () => {
+  const { db, api } = await setup(); const adminToken = await admin(db, api); const userToken = await register(api, 'searcher');
+  await api.post('/api/events').set('Authorization', `Bearer ${adminToken}`).send(eventPayload());
+  await api.post('/api/events').set('Authorization', `Bearer ${adminToken}`).send({ ...eventPayload(), eventCode: 'TALK-01', name: 'Design Talk', venue: 'Library', category: 'conference', ticketPrice: 100 });
+  const response = await api.get('/api/events/search?venue=library&category=conference&maxPrice=150').set('Authorization', `Bearer ${userToken}`);
+  assert.equal(response.status, 200); assert.equal(response.body.length, 1); assert.equal(response.body[0].eventCode, 'TALK-01');
+});
