@@ -54,7 +54,7 @@ async function createApp({ database, sendCode } = {}) {
       await deliverCode(normalized, code);
       await db.run('INSERT OR REPLACE INTO registration_codes (email,name,password_hash,code_hash,expires_at,attempts,created_at) VALUES (?,?,?,?,?,0,?)', normalized,name.trim(),passwordHash,codeHash,Date.now()+600000,Date.now());
       res.status(202).json({ message: 'Verification code sent' });
-    } catch { res.status(503).json({ error: 'Unable to send verification email. Please try again later.' }); }
+    } catch (error) { res.status(503).json({ error: error.message === 'Email service is not configured' ? 'Email delivery is not configured. Set the SMTP settings in the backend .env file and restart the server.' : 'Unable to send verification email. Check the SMTP settings and try again.' }); }
   });
   app.post('/api/auth/verify-email', async (req, res) => {
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
