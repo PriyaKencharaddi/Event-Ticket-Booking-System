@@ -79,7 +79,7 @@ async function createApp({ database, sendCode } = {}) {
     const { name, venue, category, from, to, minPrice, maxPrice } = req.query;
     const where = ['starts_at > ?']; const values = [new Date().toISOString()];
     for (const [column, value] of [['name', name], ['venue', venue], ['category', category]]) if (value) { where.push(`LOWER(${column}) LIKE ?`); values.push(`%${value.toLowerCase()}%`); }
-    if (from) { where.push('starts_at >= ?'); values.push(from); } if (to) { where.push('starts_at <= ?'); values.push(to); }
+    if (from) { where.push('starts_at >= ?'); values.push(from); } if (to) { where.push('starts_at <= ?'); values.push(/^\d{4}-\d{2}-\d{2}$/.test(to) ? `${to}T23:59:59.999Z` : to); }
     if (minPrice !== undefined) { where.push('ticket_price >= ?'); values.push(Number(minPrice)); } if (maxPrice !== undefined) { where.push('ticket_price <= ?'); values.push(Number(maxPrice)); }
     res.json((await db.all(`SELECT * FROM events WHERE ${where.join(' AND ')} ORDER BY starts_at`, values)).map(presentEvent));
   });
