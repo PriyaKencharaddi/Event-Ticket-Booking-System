@@ -48,3 +48,13 @@ test('booking validates ticket quantity and availability', async () => {
   assert.equal((await api.post(`/api/events/${created.body.id}/book`).set('Authorization', `Bearer ${userToken}`).send({ tickets: 6 })).status, 400);
   assert.equal((await db.get('SELECT seats_available FROM events WHERE id=?', created.body.id)).seats_available, 5);
 });
+
+test('admins can update, add seats to, and delete events', async () => {
+  const { db, api } = await setup(); const adminToken = await admin(db, api);
+  const created = await api.post('/api/events').set('Authorization', `Bearer ${adminToken}`).send(eventPayload());
+  const updated = await api.put(`/api/events/${created.body.id}`).set('Authorization', `Bearer ${adminToken}`).send({ name: 'Updated sounds', seatsAvailable: 8 });
+  assert.equal(updated.status, 200); assert.equal(updated.body.name, 'Updated sounds'); assert.equal(updated.body.seatsAvailable, 8);
+  const expanded = await api.post(`/api/events/${created.body.id}/add-seats`).set('Authorization', `Bearer ${adminToken}`).send({ seats: 2 });
+  assert.equal(expanded.status, 200); assert.equal(expanded.body.seatsAvailable, 10);
+  assert.equal((await api.delete(`/api/events/${created.body.id}`).set('Authorization', `Bearer ${adminToken}`)).status, 204);
+});
