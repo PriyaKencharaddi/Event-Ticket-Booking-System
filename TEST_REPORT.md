@@ -13,7 +13,7 @@ Verified on 12 December 2026.
 
 | Check | Result |
 | --- | --- |
-| API test cases | 8 passed, 0 failed |
+| API test cases | 9 passed, 0 failed |
 | Cancelled/skipped tests | 0 |
 | Frontend production build | Passed |
 | Browser smoke test | Passed |
@@ -29,6 +29,11 @@ Verified on 12 December 2026.
 - Registration requires a valid, unused email verification code (using a test mail sender).
 - Administrators can update events, add seats, and delete events.
 - Event searches filter by venue, category, and price.
+- Date-only event searches include the complete selected UTC end date.
+
+## TDD example
+
+The date-only search boundary was developed in three commits: `599df29` adds the failing test (red), `480ddac` fixes the behavior (green), and `f779b87` extracts the boundary helper (refactor). The initial project commit does not demonstrate this sequence.
 
 ## Continuous verification
 
