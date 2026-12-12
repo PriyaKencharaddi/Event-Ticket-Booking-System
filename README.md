@@ -2,6 +2,8 @@
 
 A full-stack ticket-booking assessment solution: a JWT-protected Express API backed by SQLite and a responsive React/Vite single-page app.
 
+The frontend uses Tailwind utilities alongside the existing custom CSS design system.
+
 ## What it supports
 
 - Registration and login with JWT authentication.

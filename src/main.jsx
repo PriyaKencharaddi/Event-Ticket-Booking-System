@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import './tailwind.css';
 import './styles.css';
 import './reference.css';
 import './auth-polish.css';
@@ -25,7 +26,7 @@ async function call(path, { token, method = 'GET', body } = {}) {
   return data;
 }
 
-function Notice({ message }) { return message ? <div className="notice" role="status">{message}</div> : null; }
+function Notice({ message }) { return message ? <div className="notice text-center" role="status">{message}</div> : null; }
 function EventCard({ event, onView, onBook, featured = false }) {
   const soldOut = !event.seatsAvailable;
   return <article className={`event-card ${featured ? 'event-card-featured' : ''}`}>

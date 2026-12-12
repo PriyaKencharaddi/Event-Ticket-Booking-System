@@ -8,6 +8,7 @@
 - [ ] Add screenshots of the running application to the README.
 - [ ] Export every AI conversation used for this assessment into `prompts/` in its original format (or provide public share links). Redact only the permitted sensitive information.
 - [ ] Update the README's AI usage section with your own accurate account and reflection.
-- [ ] Review the assessment's TDD and Tailwind requirements. The present implementation uses plain CSS and its initial commit does not demonstrate a red-green-refactor history.
+- [x] Add Tailwind to the React frontend alongside the existing custom CSS.
+- [ ] Review the TDD requirement: the initial commit does not demonstrate a red-green-refactor history.
 - [ ] Optional: deploy the app and add the live link. SQLite requires durable storage; a host with an ephemeral filesystem will lose data after restarts.
 - [ ] Verify the final GitHub Actions run and submit the repository link.
