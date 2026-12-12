@@ -42,6 +42,8 @@ The tests cover duplicate registration, admin authorization, unique event codes,
 
 GitHub Actions runs `npm ci`, `npm test`, and `npm run build` on every push and pull request to `main`.
 
+See [TEST_REPORT.md](TEST_REPORT.md) for the latest verified result and covered business rules.
+
 ## API overview
 
 | Method | Route | Access |
