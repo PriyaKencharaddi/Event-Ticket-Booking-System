@@ -40,6 +40,8 @@ npm test
 
 The tests cover duplicate registration, admin authorization, unique event codes, ticket-count and capacity validation, inventory reduction, and inventory restoration on cancellation.
 
+GitHub Actions runs `npm ci`, `npm test`, and `npm run build` on every push and pull request to `main`.
+
 ## API overview
 
 | Method | Route | Access |
