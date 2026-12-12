@@ -4,6 +4,7 @@ import './tailwind.css';
 import './styles.css';
 import './reference.css';
 import './auth-polish.css';
+import './mobile-fixes.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 const emptyEvent = { eventCode: '', name: '', venue: '', category: 'concert', startsAt: '', ticketPrice: '', seatsAvailable: '' };
