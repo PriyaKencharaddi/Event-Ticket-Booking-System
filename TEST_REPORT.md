@@ -37,3 +37,5 @@ The GitHub Actions workflow repeats dependency installation, the API test suite,
 ## Manual browser smoke test
 
 The API and Vite frontend were started locally on 12 December 2026. A new account was registered through the browser UI, authenticated successfully, and received the upcoming seeded event list. This confirms that the frontend can reach the live API rather than only passing isolated API tests.
+
+After the redesign, a local admin account was used to verify sign-in, the booking dialog and quantity calculation, booking confirmation, the ticket wallet, cancellation, and the admin dashboard and create-event form opening. The test booking was cancelled, restoring its seats. Admin create/edit/delete operations remain covered by API tests; they have not yet been exercised through the redesigned browser form. Mobile layout and real SMTP delivery have not yet been verified in this smoke test.
