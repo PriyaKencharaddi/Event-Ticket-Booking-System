@@ -4,11 +4,11 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { sendVerificationCode } = require('./mailer');
+const { buildEventSearch } = require('./event-search');
 const { openDatabase } = require('./db');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'development-only-change-me';
 const future = value => new Date(value).getTime() > Date.now();
-const endOfDateIfDateOnly = value => /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T23:59:59.999Z` : value;
 const validEvent = body => body && ['eventCode', 'name', 'venue', 'category', 'startsAt', 'ticketPrice', 'seatsAvailable'].every(key => body[key] !== undefined);
 
 function tokenFor(user) { return jwt.sign({ sub: user.id, role: user.role }, JWT_SECRET, { expiresIn: '8h' }); }
@@ -73,12 +73,8 @@ async function createApp({ database, sendCode } = {}) {
     res.json(rows.map(presentEvent));
   });
   app.get('/api/events/search', authenticate, async (req, res) => {
-    const { name, venue, category, from, to, minPrice, maxPrice } = req.query;
-    const where = ['starts_at > ?']; const values = [new Date().toISOString()];
-    for (const [column, value] of [['name', name], ['venue', venue], ['category', category]]) if (value) { where.push(`LOWER(${column}) LIKE ?`); values.push(`%${value.toLowerCase()}%`); }
-    if (from) { where.push('starts_at >= ?'); values.push(from); } if (to) { where.push('starts_at <= ?'); values.push(endOfDateIfDateOnly(to)); }
-    if (minPrice !== undefined) { where.push('ticket_price >= ?'); values.push(Number(minPrice)); } if (maxPrice !== undefined) { where.push('ticket_price <= ?'); values.push(Number(maxPrice)); }
-    res.json((await db.all(`SELECT * FROM events WHERE ${where.join(' AND ')} ORDER BY starts_at`, values)).map(presentEvent));
+    const { sql, values } = buildEventSearch(req.query);
+    res.json((await db.all(sql, values)).map(presentEvent));
   });
   app.post('/api/events', authenticate, adminOnly, async (req, res) => {
     const b = req.body;
