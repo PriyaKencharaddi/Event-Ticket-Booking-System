@@ -51,6 +51,7 @@ See [TEST_REPORT.md](TEST_REPORT.md) for the latest verified result and covered 
 | Method | Route | Access |
 | --- | --- | --- |
 | POST | `/api/auth/register`, `/api/auth/login` | Public |
+| POST | `/api/auth/verify-email` | Public |
 | GET | `/api/events`, `/api/events/search` | Authenticated |
 | POST | `/api/events` | Admin |
 | PUT/DELETE | `/api/events/:id` | Admin |
@@ -59,7 +60,7 @@ See [TEST_REPORT.md](TEST_REPORT.md) for the latest verified result and covered 
 | GET | `/api/bookings/me` | Authenticated |
 | POST | `/api/bookings/:id/cancel` | Booking owner |
 
-Send `Authorization: Bearer <token>` for authenticated routes. Prices are stored as whole smallest-currency units to avoid floating-point errors.
+Send `Authorization: Bearer <token>` for authenticated routes. Prices are currently represented as whole rupees throughout the UI and API.
 
 ## My AI Usage
 

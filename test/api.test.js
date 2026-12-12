@@ -78,3 +78,18 @@ test('event search filters by name, venue, category, and price', async () => {
   const response = await api.get('/api/events/search?venue=library&category=conference&maxPrice=150').set('Authorization', `Bearer ${userToken}`);
   assert.equal(response.status, 200); assert.equal(response.body.length, 1); assert.equal(response.body[0].eventCode, 'TALK-01');
 });
+
+test('only the booking owner can cancel, and not after the event starts', async () => {
+  const { db, api } = await setup();
+  const adminToken = await admin(db, api);
+  const ownerToken = await register(api, 'owner');
+  const otherToken = await register(api, 'other');
+  const event = await api.post('/api/events').set('Authorization', `Bearer ${adminToken}`).send(eventPayload());
+  const booking = await api.post(`/api/events/${event.body.id}/book`).set('Authorization', `Bearer ${ownerToken}`).send({ tickets: 2 });
+  assert.equal((await api.post(`/api/bookings/${booking.body.id}/cancel`).set('Authorization', `Bearer ${otherToken}`)).status, 404);
+  assert.equal((await db.get('SELECT seats_available FROM events WHERE id=?', event.body.id)).seats_available, 3);
+  await db.run('UPDATE events SET starts_at=? WHERE id=?', new Date(Date.now() - 60000).toISOString(), event.body.id);
+  assert.equal((await api.post(`/api/bookings/${booking.body.id}/cancel`).set('Authorization', `Bearer ${ownerToken}`)).status, 400);
+  assert.equal((await db.get('SELECT seats_available FROM events WHERE id=?', event.body.id)).seats_available, 3);
+  assert.equal((await api.post(`/api/events/${event.body.id}/book`).set('Authorization', `Bearer ${ownerToken}`).send({ tickets: 1 })).status, 400);
+});
