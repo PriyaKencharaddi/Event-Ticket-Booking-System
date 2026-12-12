@@ -15,6 +15,8 @@ A full-stack ticket-booking assessment solution: a JWT-protected Express API bac
 
 Requires Node.js 20+.
 
+Registration requires SMTP settings in `.env`: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`. Set `SMTP_SECURE=true` for an implicit TLS connection (normally port 465). Use credentials from your email provider; never commit them. Existing accounts can still log in. Restart the API after changing `.env`.
+
 ```powershell
 npm install
 Copy-Item .env.example .env

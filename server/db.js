@@ -27,6 +27,11 @@ async function openDatabase(filename = path.join(process.cwd(), 'data', 'tickets
       seats_available INTEGER NOT NULL CHECK(seats_available >= 0),
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS registration_codes (
+      email TEXT PRIMARY KEY, name TEXT NOT NULL, password_hash TEXT NOT NULL,
+      code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS bookings (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id),

@@ -6,14 +6,26 @@ const { openDatabase } = require('../server/db');
 
 async function setup() {
   const db = await openDatabase(':memory:');
-  const app = await createApp({ database: db });
-  return { db, api: request(app) };
+  const codes = new Map();
+  const app = await createApp({ database: db, sendCode: async (email, code) => codes.set(email, code) });
+  const api = request(app); api.codes = codes;
+  return { db, api };
 }
 async function register(api, suffix = 'user') {
   const response = await api.post('/api/auth/register').send({ name: 'Test User', email: `${suffix}@example.com`, password: 'safe-password' });
-  assert.equal(response.status, 201);
-  return response.body.token;
+  assert.equal(response.status, 202);
+  const verified = await api.post('/api/auth/verify-email').send({ email: `${suffix}@example.com`, code: api.codes.get(`${suffix}@example.com`) });
+  assert.equal(verified.status, 201);
+  return verified.body.token;
 }
+test('registration requires a valid verification code', async () => {
+  const { api } = await setup();
+  assert.equal((await api.post('/api/auth/register').send({ name: 'Test', email: 'otp@example.com', password: 'safe-password' })).status, 202);
+  assert.equal((await api.post('/api/auth/verify-email').send({ email: 'otp@example.com', code: 'not-a-code' })).status, 400);
+  assert.equal((await api.post('/api/auth/login').send({ email: 'otp@example.com', password: 'safe-password' })).status, 401);
+  assert.equal((await api.post('/api/auth/verify-email').send({ email: 'otp@example.com', code: api.codes.get('otp@example.com') })).status, 201);
+  assert.equal((await api.post('/api/auth/verify-email').send({ email: 'otp@example.com', code: api.codes.get('otp@example.com') })).status, 400);
+});
 async function admin(db, api) {
   const token = await register(api, 'admin');
   await db.run("UPDATE users SET role='ADMIN' WHERE email='admin@example.com'");

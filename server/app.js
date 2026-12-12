@@ -2,6 +2,8 @@ const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const nodemailer = require('nodemailer');
 const { openDatabase } = require('./db');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'development-only-change-me';
@@ -14,11 +16,16 @@ function presentEvent(row) {
   return row && { id: row.id, eventCode: row.event_code, name: row.name, venue: row.venue, category: row.category, startsAt: row.starts_at, ticketPrice: row.ticket_price, seatsAvailable: row.seats_available };
 }
 
-async function createApp({ database } = {}) {
+async function createApp({ database, sendCode } = {}) {
   const db = database || await openDatabase();
   const app = express();
   app.use(cors());
   app.use(express.json());
+  const deliverCode = sendCode || (async (email, code) => {
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS || !process.env.SMTP_FROM) throw new Error('Email service is not configured');
+    const transport = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: process.env.SMTP_SECURE === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
+    await transport.sendMail({ from: process.env.SMTP_FROM, to: email, subject: 'Your Evently verification code', text: `Your verification code is ${code}. It expires in 10 minutes.` });
+  });
 
   const authenticate = async (req, res, next) => {
     const raw = req.headers.authorization;
@@ -35,12 +42,28 @@ async function createApp({ database } = {}) {
   app.get('/health', (req, res) => res.json({ status: 'ok' }));
   app.post('/api/auth/register', async (req, res) => {
     const { name, email, password } = req.body;
-    if (!name || !email || !password || password.length < 8) return res.status(400).json({ error: 'Name, email, and an 8-character password are required' });
+    if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Name, valid email, and an 8-character password are required' });
     try {
-      const result = await db.run('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)', name.trim(), email.toLowerCase(), await bcrypt.hash(password, 12));
-      const user = await db.get('SELECT id, name, email, role FROM users WHERE id = ?', result.lastID);
-      res.status(201).json({ user, token: tokenFor(user) });
-    } catch (error) { res.status(error.message.includes('UNIQUE') ? 409 : 500).json({ error: error.message.includes('UNIQUE') ? 'An account with that email already exists' : 'Unable to register' }); }
+      const normalized = email.trim().toLowerCase();
+      if (await db.get('SELECT id FROM users WHERE email=?', normalized)) return res.status(409).json({ error: 'An account with that email already exists' });
+      const previous = await db.get('SELECT created_at FROM registration_codes WHERE email=?', normalized);
+      if (previous && Date.now() - previous.created_at < 60000) return res.status(429).json({ error: 'Please wait a minute before requesting another code' });
+      const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+      const codeHash = crypto.createHmac('sha256', JWT_SECRET).update(`${normalized}:${code}`).digest('hex');
+      const passwordHash = await bcrypt.hash(password, 12);
+      await deliverCode(normalized, code);
+      await db.run('INSERT OR REPLACE INTO registration_codes (email,name,password_hash,code_hash,expires_at,attempts,created_at) VALUES (?,?,?,?,?,0,?)', normalized,name.trim(),passwordHash,codeHash,Date.now()+600000,Date.now());
+      res.status(202).json({ message: 'Verification code sent' });
+    } catch { res.status(503).json({ error: 'Unable to send verification email. Please try again later.' }); }
+  });
+  app.post('/api/auth/verify-email', async (req, res) => {
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const code = typeof req.body.code === 'string' ? req.body.code : '';
+    const pending = await db.get('SELECT * FROM registration_codes WHERE email=?', email);
+    if (!pending || pending.expires_at < Date.now() || pending.attempts >= 5) return res.status(400).json({ error: 'Code expired or unavailable. Request a new code.' });
+    const actual = crypto.createHmac('sha256', JWT_SECRET).update(`${email}:${code}`).digest('hex');
+    if (!crypto.timingSafeEqual(Buffer.from(actual, 'hex'), Buffer.from(pending.code_hash, 'hex'))) { await db.run('UPDATE registration_codes SET attempts=attempts+1 WHERE email=?', email); return res.status(400).json({ error: 'Invalid verification code' }); }
+    try { const result = await db.run('INSERT INTO users (name,email,password_hash) VALUES (?,?,?)', pending.name,email,pending.password_hash); await db.run('DELETE FROM registration_codes WHERE email=?', email); const user = await db.get('SELECT id,name,email,role FROM users WHERE id=?',result.lastID); res.status(201).json({ user, token: tokenFor(user) }); } catch { res.status(409).json({ error: 'An account with that email already exists' }); }
   });
   app.post('/api/auth/login', async (req, res) => {
     const user = await db.get('SELECT * FROM users WHERE email = ?', (req.body.email || '').toLowerCase());
